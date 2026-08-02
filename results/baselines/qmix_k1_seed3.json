@@ -1,0 +1,37 @@
+{
+  "config": {
+    "env_id": "Foraging-15x15-8p-4f-v3",
+    "k": 1,
+    "total_env_steps": 500000,
+    "hidden": 128,
+    "mixer_embed": 32,
+    "gamma": 0.99,
+    "lr": 0.0005,
+    "batch_size": 128,
+    "buffer_capacity": 200000,
+    "warmup_steps": 5000,
+    "train_every_n_steps": 4,
+    "target_update_interval": 2000,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_decay_steps": 100000,
+    "seed": 3,
+    "eval_every_steps": 20000,
+    "eval_episodes": 10,
+    "eval_horizon": 50,
+    "log_dir": "./results/baselines",
+    "tag": "qmix"
+  },
+  "n_params_qnet": 22022,
+  "n_params_mixer": 74241,
+  "comm_bits_per_step": 64,
+  "eval": [
+    {
+      "step": 1,
+      "team_return": 0.0,
+      "completion_rate": 0.0,
+      "wall_time": 0.41021203994750977
+    }
+  ],
+  "stability": []
+}

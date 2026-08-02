@@ -1,0 +1,27 @@
+/Users/emile/Documents/Nash-Mean-Field-Subsampling-MARL/venv/lib/python3.12/site-packages/gymnasium/utils/passive_env_checker.py:244: UserWarning: [33mWARN: The reward returned by `step()` must be a float, int, np.integer or np.floating, actual type: <class 'list'>[0m
+  logger.warn(
+[mappo k=8 seed=4] steps=4096/500000  return=0.040  completion=2.50%  wall=4.2s
+[mappo k=8 seed=4] steps=24576/500000  return=0.020  completion=2.50%  wall=25.0s
+[mappo k=8 seed=4] steps=45056/500000  return=0.040  completion=5.00%  wall=53.0s
+[mappo k=8 seed=4] steps=65536/500000  return=0.116  completion=12.50%  wall=88.8s
+[mappo k=8 seed=4] steps=86016/500000  return=0.054  completion=5.00%  wall=144.5s
+[mappo k=8 seed=4] steps=106496/500000  return=0.057  completion=7.50%  wall=187.1s
+[mappo k=8 seed=4] steps=126976/500000  return=0.059  completion=10.00%  wall=232.5s
+[mappo k=8 seed=4] steps=147456/500000  return=0.057  completion=10.00%  wall=272.3s
+[mappo k=8 seed=4] steps=167936/500000  return=0.072  completion=10.00%  wall=311.4s
+[mappo k=8 seed=4] steps=188416/500000  return=0.031  completion=5.00%  wall=355.1s
+[mappo k=8 seed=4] steps=208896/500000  return=0.103  completion=10.00%  wall=389.5s
+[mappo k=8 seed=4] steps=229376/500000  return=0.020  completion=2.50%  wall=428.3s
+[mappo k=8 seed=4] steps=249856/500000  return=0.017  completion=2.50%  wall=482.0s
+[mappo k=8 seed=4] steps=270336/500000  return=0.053  completion=7.50%  wall=523.6s
+[mappo k=8 seed=4] steps=290816/500000  return=0.054  completion=7.50%  wall=562.0s
+[mappo k=8 seed=4] steps=311296/500000  return=0.027  completion=5.00%  wall=613.5s
+[mappo k=8 seed=4] steps=331776/500000  return=0.060  completion=5.00%  wall=657.2s
+[mappo k=8 seed=4] steps=352256/500000  return=0.063  completion=10.00%  wall=685.9s
+[mappo k=8 seed=4] steps=372736/500000  return=0.000  completion=0.00%  wall=717.6s
+[mappo k=8 seed=4] steps=393216/500000  return=0.045  completion=5.00%  wall=759.7s
+[mappo k=8 seed=4] steps=413696/500000  return=0.021  completion=5.00%  wall=806.6s
+[mappo k=8 seed=4] steps=434176/500000  return=0.093  completion=10.00%  wall=847.5s
+[mappo k=8 seed=4] steps=454656/500000  return=0.052  completion=10.00%  wall=886.8s
+[mappo k=8 seed=4] steps=475136/500000  return=0.043  completion=7.50%  wall=916.5s
+[mappo k=8 seed=4] steps=495616/500000  return=0.011  completion=2.50%  wall=947.8s

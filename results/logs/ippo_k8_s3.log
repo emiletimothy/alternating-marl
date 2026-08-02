@@ -1,0 +1,27 @@
+/Users/emile/Documents/Nash-Mean-Field-Subsampling-MARL/venv/lib/python3.12/site-packages/gymnasium/utils/passive_env_checker.py:244: UserWarning: [33mWARN: The reward returned by `step()` must be a float, int, np.integer or np.floating, actual type: <class 'list'>[0m
+  logger.warn(
+[ippo k=8 seed=3] steps=4096/500000  return=0.011  completion=2.50%  wall=3.6s
+[ippo k=8 seed=3] steps=24576/500000  return=0.000  completion=0.00%  wall=26.2s
+[ippo k=8 seed=3] steps=45056/500000  return=0.022  completion=2.50%  wall=45.8s
+[ippo k=8 seed=3] steps=65536/500000  return=0.036  completion=5.00%  wall=63.3s
+[ippo k=8 seed=3] steps=86016/500000  return=0.063  completion=7.50%  wall=81.9s
+[ippo k=8 seed=3] steps=106496/500000  return=0.050  completion=7.50%  wall=99.9s
+[ippo k=8 seed=3] steps=126976/500000  return=0.098  completion=10.00%  wall=116.1s
+[ippo k=8 seed=3] steps=147456/500000  return=0.034  completion=5.00%  wall=132.0s
+[ippo k=8 seed=3] steps=167936/500000  return=0.149  completion=17.50%  wall=150.1s
+[ippo k=8 seed=3] steps=188416/500000  return=0.039  completion=7.50%  wall=167.4s
+[ippo k=8 seed=3] steps=208896/500000  return=0.059  completion=7.50%  wall=187.4s
+[ippo k=8 seed=3] steps=229376/500000  return=0.134  completion=15.00%  wall=205.2s
+[ippo k=8 seed=3] steps=249856/500000  return=0.018  completion=5.00%  wall=223.4s
+[ippo k=8 seed=3] steps=270336/500000  return=0.058  completion=7.50%  wall=239.8s
+[ippo k=8 seed=3] steps=290816/500000  return=0.102  completion=12.50%  wall=256.5s
+[ippo k=8 seed=3] steps=311296/500000  return=0.066  completion=10.00%  wall=273.7s
+[ippo k=8 seed=3] steps=331776/500000  return=0.024  completion=5.00%  wall=289.8s
+[ippo k=8 seed=3] steps=352256/500000  return=0.107  completion=12.50%  wall=306.9s
+[ippo k=8 seed=3] steps=372736/500000  return=0.054  completion=7.50%  wall=324.7s
+[ippo k=8 seed=3] steps=393216/500000  return=0.047  completion=5.00%  wall=341.0s
+[ippo k=8 seed=3] steps=413696/500000  return=0.011  completion=2.50%  wall=368.5s
+[ippo k=8 seed=3] steps=434176/500000  return=0.153  completion=17.50%  wall=391.8s
+[ippo k=8 seed=3] steps=454656/500000  return=0.112  completion=12.50%  wall=409.1s
+[ippo k=8 seed=3] steps=475136/500000  return=0.108  completion=12.50%  wall=434.3s
+[ippo k=8 seed=3] steps=495616/500000  return=0.040  completion=2.50%  wall=452.9s
