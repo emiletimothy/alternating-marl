@@ -4,3 +4,4 @@ seaborn
 torch
 gymnasium
 lbforaging
+rware>=2.0.0

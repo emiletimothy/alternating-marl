@@ -1,0 +1,12 @@
+/Users/emile/Documents/Nash-Mean-Field-Subsampling-MARL/venv/lib/python3.12/site-packages/gymnasium/utils/passive_env_checker.py:244: UserWarning: [33mWARN: The reward returned by `step()` must be a float, int, np.integer or np.floating, actual type: <class 'list'>[0m
+  logger.warn(
+[alt-rware k=1 seed=1] steps=4096/200000 return=0.00 deliveries=0.00 g_gap=0.0003 l_gap=0.0006 wall=9.1s
+[alt-rware k=1 seed=1] steps=24576/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0014 wall=25.1s
+[alt-rware k=1 seed=1] steps=45056/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0006 wall=42.1s
+[alt-rware k=1 seed=1] steps=65536/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0012 wall=58.1s
+[alt-rware k=1 seed=1] steps=86016/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0010 wall=73.3s
+[alt-rware k=1 seed=1] steps=106496/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0016 wall=88.0s
+[alt-rware k=1 seed=1] steps=126976/200000 return=0.00 deliveries=0.00 g_gap=0.0003 l_gap=0.0011 wall=102.1s
+[alt-rware k=1 seed=1] steps=147456/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0014 wall=116.9s
+[alt-rware k=1 seed=1] steps=167936/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0017 wall=131.5s
+[alt-rware k=1 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0011 wall=145.8s

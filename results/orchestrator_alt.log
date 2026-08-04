@@ -1,0 +1,78 @@
+====================================================================
+ Alternating-MARL k-sweep: env=Foraging-15x15-8p-4f-v3  budget=500000
+   seeds=[0 1 2 3 4]  k=[1 2 3 4 5 6 7 8 9 10 11 12]  parallel=6
+====================================================================
+Enqueued 60 runs. Dispatching with PARALLEL=6 workers.
+
+[start] alt_k1_s0
+[start] alt_k1_s1
+[start] alt_k1_s2
+[start] alt_k1_s3
+[start] alt_k1_s4
+[start] alt_k2_s0
+[done ] alt_k1_s4   (tail: [alt k=1 seed=4] steps=495616/500000  return=0.010  completion=2.50%  g_kl=0.007)
+[start] alt_k2_s1
+[done ] alt_k1_s3   (tail: [alt k=1 seed=3] steps=495616/500000  return=0.099  completion=10.00%  g_kl=0.00)
+[start] alt_k2_s2
+[done ] alt_k2_s0   (tail: [alt k=2 seed=0] steps=495616/500000  return=0.022  completion=2.50%  g_kl=0.011)
+[start] alt_k2_s3
+[done ] alt_k1_s0   (tail: [alt k=1 seed=0] steps=495616/500000  return=0.042  completion=5.00%  g_kl=0.001)
+[start] alt_k2_s4
+[done ] alt_k1_s1   (tail: [alt k=1 seed=1] steps=495616/500000  return=0.000  completion=0.00%  g_kl=0.000)
+[start] alt_k3_s0
+[done ] alt_k1_s2   (tail: [alt k=1 seed=2] steps=495616/500000  return=0.087  completion=12.50%  g_kl=0.00)
+[start] alt_k3_s1
+[done ] alt_k2_s2   (tail: [alt k=2 seed=2] steps=495616/500000  return=0.025  completion=5.00%  g_kl=0.000)
+[start] alt_k3_s2
+[done ] alt_k2_s4   (tail: [alt k=2 seed=4] steps=495616/500000  return=0.033  completion=2.50%  g_kl=0.005)
+[start] alt_k3_s3
+[done ] alt_k2_s1   (tail: [alt k=2 seed=1] steps=495616/500000  return=0.037  completion=5.00%  g_kl=0.013)
+[start] alt_k3_s4
+[done ] alt_k3_s0   (tail: [alt k=3 seed=0] steps=495616/500000  return=0.035  completion=5.00%  g_kl=0.002)
+[start] alt_k4_s0
+[done ] alt_k2_s3   (tail: [alt k=2 seed=3] steps=495616/500000  return=0.077  completion=7.50%  g_kl=0.006)
+[start] alt_k4_s1
+[done ] alt_k3_s1   (tail: [alt k=3 seed=1] steps=495616/500000  return=0.111  completion=12.50%  g_kl=0.00)
+[start] alt_k4_s2
+[done ] alt_k3_s3   (tail: [alt k=3 seed=3] steps=495616/500000  return=0.000  completion=0.00%  g_kl=0.006)
+[start] alt_k4_s3
+[done ] alt_k3_s2   (tail: [alt k=3 seed=2] steps=495616/500000  return=0.037  completion=7.50%  g_kl=-0.00)
+[start] alt_k4_s4
+[done ] alt_k4_s1   (tail: [alt k=4 seed=1] steps=495616/500000  return=0.033  completion=5.00%  g_kl=0.003)
+[start] alt_k5_s0
+[done ] alt_k3_s4   (tail: [alt k=3 seed=4] steps=495616/500000  return=0.000  completion=0.00%  g_kl=0.000)
+[start] alt_k5_s1
+[done ] alt_k4_s0   (tail: [alt k=4 seed=0] steps=495616/500000  return=0.022  completion=2.50%  g_kl=0.004)
+[start] alt_k5_s2
+[done ] alt_k4_s2   (tail: [alt k=4 seed=2] steps=495616/500000  return=0.060  completion=10.00%  g_kl=0.00)
+[start] alt_k5_s3
+[done ] alt_k4_s3   (tail: [alt k=4 seed=3] steps=495616/500000  return=0.014  completion=2.50%  g_kl=0.001)
+[start] alt_k5_s4
+[done ] alt_k5_s2   (tail: [alt k=5 seed=2] steps=495616/500000  return=0.037  completion=7.50%  g_kl=0.011)
+[start] alt_k6_s0
+[done ] alt_k4_s4   (tail: [alt k=4 seed=4] steps=495616/500000  return=0.010  completion=2.50%  g_kl=0.010)
+[start] alt_k6_s1
+[done ] alt_k5_s1   (tail: [alt k=5 seed=1] steps=495616/500000  return=0.000  completion=0.00%  g_kl=0.001)
+[start] alt_k6_s2
+[done ] alt_k5_s3   (tail: [alt k=5 seed=3] steps=495616/500000  return=0.040  completion=2.50%  g_kl=0.006)
+[start] alt_k6_s3
+[done ] alt_k5_s0   (tail: [alt k=5 seed=0] steps=495616/500000  return=0.022  completion=2.50%  g_kl=0.002)
+[start] alt_k6_s4
+[done ] alt_k5_s4   (tail: [alt k=5 seed=4] steps=495616/500000  return=0.025  completion=2.50%  g_kl=0.011)
+[start] alt_k7_s0
+[done ] alt_k6_s0   (tail: [alt k=6 seed=0] steps=495616/500000  return=0.059  completion=7.50%  g_kl=0.007)
+[start] alt_k7_s1
+[done ] alt_k6_s2   (tail: [alt k=6 seed=2] steps=495616/500000  return=0.037  completion=5.00%  g_kl=0.006)
+[start] alt_k7_s2
+[done ] alt_k6_s1   (tail: [alt k=6 seed=1] steps=495616/500000  return=0.020  completion=2.50%  g_kl=0.007)
+[start] alt_k7_s3
+[done ] alt_k6_s3   (tail: [alt k=6 seed=3] steps=495616/500000  return=0.090  completion=7.50%  g_kl=0.003)
+[start] alt_k7_s4
+[done ] alt_k6_s4   (tail: [alt k=6 seed=4] steps=495616/500000  return=0.022  completion=5.00%  g_kl=0.013)
+[start] alt_k8_s0
+xargs: bash: terminated with signal 15; aborting
+xargs: bash: terminated with signal 15; aborting
+xargs: bash: terminated with signal 15; aborting
+xargs: bash: terminated with signal 15; aborting
+xargs: bash: terminated with signal 15; aborting
+xargs: bash: terminated with signal 15; aborting

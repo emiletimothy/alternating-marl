@@ -35,7 +35,23 @@ import numpy as np
 import torch
 
 from env_adapter import HierarchicalLBF
+from synth_env import SyntheticMFEnv
 from agents import DispatcherAgent, LocalAgentTRPO, num_params
+
+
+def _make_env(cfg):
+    """Instantiate the training env. If `env_id` starts with `synmf`,
+    build the synthetic mean-field env; otherwise fall back to LBF."""
+    if cfg.env_id.startswith("synmf"):
+        # Parse "synmf-<n>p-<c>c" e.g. "synmf-8p-4c"
+        parts = cfg.env_id.split("-")
+        n_players = int(next(p for p in parts if p.endswith("p")).rstrip("p"))
+        n_types = int(next(p for p in parts if p.endswith("c")).rstrip("c"))
+        return SyntheticMFEnv(n_players=n_players, n_types=n_types,
+                              k=cfg.k, seed=cfg.seed)
+    return HierarchicalLBF(env_id=cfg.env_id, k=cfg.k,
+                           n_regions_per_side=cfg.n_regions_per_side,
+                           shaping_alpha=cfg.shaping_alpha, seed=cfg.seed)
 
 
 @dataclass
@@ -90,9 +106,7 @@ def train(cfg: AlternatingConfig):
     torch.manual_seed(cfg.seed)
     np.random.seed(cfg.seed)
 
-    env = HierarchicalLBF(env_id=cfg.env_id, k=cfg.k,
-                          n_regions_per_side=cfg.n_regions_per_side,
-                          shaping_alpha=cfg.shaping_alpha, seed=cfg.seed)
+    env = _make_env(cfg)
 
     dispatcher = DispatcherAgent(env.d_global, env.n_ga, hidden=cfg.hidden,
                                  lr=cfg.lr_g, gamma=cfg.gamma, lam=cfg.lam)

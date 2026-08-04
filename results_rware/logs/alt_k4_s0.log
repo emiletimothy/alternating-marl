@@ -1,0 +1,5 @@
+/Users/emile/Documents/Nash-Mean-Field-Subsampling-MARL/venv/lib/python3.12/site-packages/gymnasium/utils/passive_env_checker.py:244: UserWarning: [33mWARN: The reward returned by `step()` must be a float, int, np.integer or np.floating, actual type: <class 'list'>[0m
+  logger.warn(
+[alt-rware k=4 seed=0] steps=4096/60000 return=0.00 deliveries=0.00 g_gap=0.0002 l_gap=0.0006 wall=17.8s
+[alt-rware k=4 seed=0] steps=24576/60000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0018 wall=62.3s
+[alt-rware k=4 seed=0] steps=45056/60000 return=0.00 deliveries=0.00 g_gap=0.0000 l_gap=0.0015 wall=100.5s

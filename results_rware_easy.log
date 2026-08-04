@@ -1,0 +1,56 @@
+====================================================================
+ RWARE benchmark: env=rware-tiny-4ag-easy-v2  budget=200000
+   seeds=[0 1]  k=[1 4]  parallel=4
+====================================================================
+Enqueued 16 runs. Dispatching with PARALLEL=4 workers.
+[start] alt_k1_s0
+[start] alt_k1_s1
+[start] alt_k4_s0
+[start] alt_k4_s1
+[done ] alt_k4_s1   (tail: [alt-rware k=4 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 g_gap=0.0)
+[start] ippo_k1_s0
+[done ] alt_k1_s1   (tail: [alt-rware k=1 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 g_gap=0.0)
+[start] ippo_k1_s1
+[done ] alt_k4_s0   (tail: [alt-rware k=4 seed=0] steps=188416/200000 return=0.00 deliveries=0.00 g_gap=0.0)
+[start] ippo_k4_s0
+[done ] alt_k1_s0   (tail: [alt-rware k=1 seed=0] steps=188416/200000 return=0.00 deliveries=0.00 g_gap=0.0)
+[start] ippo_k4_s1
+[done ] ippo_k1_s0   (tail: [ippo-rware k=1 seed=0] steps=188416/200000 return=0.00 deliveries=0.00 wall=110)
+[start] mappo_k1_s0
+[done ] ippo_k1_s1   (tail: [ippo-rware k=1 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 wall=113)
+[start] mappo_k1_s1
+[done ] ippo_k4_s0   (tail: [ippo-rware k=4 seed=0] steps=188416/200000 return=0.00 deliveries=0.00 wall=114)
+[start] mappo_k4_s0
+[done ] ippo_k4_s1   (tail: [ippo-rware k=4 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 wall=113)
+[start] mappo_k4_s1
+[done ] mappo_k1_s0   (tail: [mappo-rware k=1 seed=0] steps=188416/200000 return=0.00 deliveries=0.00 wall=12)
+[start] qmix_k1_s0
+[done ] mappo_k1_s1   (tail: [mappo-rware k=1 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 wall=12)
+[start] qmix_k1_s1
+[done ] mappo_k4_s0   (tail: [mappo-rware k=4 seed=0] steps=188416/200000 return=0.00 deliveries=0.00 wall=12)
+[start] qmix_k4_s0
+[done ] mappo_k4_s1   (tail: [mappo-rware k=4 seed=1] steps=188416/200000 return=0.00 deliveries=0.00 wall=11)
+[start] qmix_k4_s1
+[done ] qmix_k1_s0   (tail: [qmix-rware k=1 seed=0] steps=180001/200000 return=0.00 deliveries=0.00 eps=0.05)
+[done ] qmix_k1_s1   (tail: [qmix-rware k=1 seed=1] steps=180001/200000 return=0.00 deliveries=0.00 eps=0.05)
+[done ] qmix_k4_s0   (tail: [qmix-rware k=4 seed=0] steps=180001/200000 return=0.00 deliveries=0.00 eps=0.05)
+[done ] qmix_k4_s1   (tail: [qmix-rware k=4 seed=1] steps=180001/200000 return=0.00 deliveries=0.00 eps=0.05)
+
+>>> Aggregating results
+Loaded 16 runs from ['./results_rware_easy/alternating', './results_rware_easy/baselines']
+Aggregated into 8 (tag, k) groups
+  ('alternating', 1): seeds=2 final=0.000±0.000 AUC=0.0000 wall=156.8s comm=7 g_gap=2.663754544208095e-05 l_gap=0.001215717332510097
+  ('alternating', 4): seeds=2 final=0.000±0.000 AUC=0.0000 wall=154.9s comm=28 g_gap=1.992073933539656e-05 l_gap=0.0012724107436209737
+  ('ippo', 1): seeds=2 final=0.000±0.000 AUC=0.0000 wall=118.4s comm=0 g_gap=None l_gap=None
+  ('ippo', 4): seeds=2 final=0.000±0.000 AUC=0.0000 wall=120.2s comm=0 g_gap=None l_gap=None
+  ('qmix', 4): seeds=2 final=0.000±0.000 AUC=0.0000 wall=419.7s comm=28 g_gap=None l_gap=None
+  ('qmix', 1): seeds=2 final=0.000±0.000 AUC=0.0000 wall=418.6s comm=28 g_gap=None l_gap=None
+  ('mappo', 4): seeds=2 final=0.000±0.000 AUC=0.0000 wall=126.7s comm=28 g_gap=None l_gap=None
+  ('mappo', 1): seeds=2 final=0.000±0.000 AUC=0.0000 wall=128.7s comm=28 g_gap=None l_gap=None
+Wrote ./results_rware_easy/aggregated.pkl
+
+>>> Generating figures + tables
+Wrote figures + summary_table.{csv,md} to ./results_rware_easy/figures
+
+Done. Figures + summary_table.{csv,md} in ./results_rware_easy/figures
+Per-run stdout/stderr in ./results_rware_easy/logs

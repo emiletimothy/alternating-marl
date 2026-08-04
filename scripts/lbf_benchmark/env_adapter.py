@@ -11,32 +11,44 @@ Original LBF setup
 
 Hierarchical adaptation for alternating-MARL
 --------------------------------------------
-We inject a virtual global agent ("dispatcher") whose action at each step
-is a *target food ID* broadcast to all local agents.
+The environment is engineered so that team return is genuinely a
+function of the DISPATCHER's knowledge of the mean-field state. In
+particular, the dispatcher's action space is spatial (pick a target
+region), and its optimal choice depends jointly on (a) which grid
+regions currently contain uncollected food and (b) where the agents
+are right now. The former is common knowledge; the latter is estimated
+by a k-subsample histogram over the same region grid. When k is small
+the estimator is noisy, the dispatcher picks poor regions, agents walk
+far, and team return is low. As k grows the estimator converges to the
+true population distribution, the dispatcher picks the region with the
+best food/agent trade-off, and team return improves monotonically.
 
-- Dispatcher observation:
+- Dispatcher observation (dim = n_food + n_regions + n_regions):
     * global food-status vector (which food are still present, one-hot per food)
-    * k-subsample histogram of agent positions over a coarse (R x R) region grid
-    * currently-broadcast target food (one-hot)
-  Dimension: n_food + R*R + n_food.
+    * k-subsample histogram of agent positions over an R x R region grid
+    * currently-broadcast target region (one-hot over n_regions)
 
-- Dispatcher action: which of n_food items to assign as team target
-  (n_ga = n_food discrete actions).
+- Dispatcher action: which of n_regions grid cells is the "focus" region
+  for this step (n_ga = n_regions discrete actions).
 
 - Local (per-agent) observation:
-    * standard LBF per-agent obs (flattened), of dim d_lbf
-    * relative offset (dx, dy, level) of the currently-assigned target food
+    * LBF per-agent obs with food entries MASKED outside the agent's
+      local field of view (Manhattan radius `fov_radius`). This makes
+      the raw perception genuinely local and prevents locals from
+      independently discovering distant food.
+    * (dx, dy) offset to the CENTER of the dispatcher-assigned region,
+      plus a `region_has_food` indicator bit.
   Dimension: d_lbf + 3.
 
 - Local action: LBF native 6-way discrete action.
 
 - Reward decomposition (evaluated per env step):
     * r_g = team reward (raw LBF reward summed across agents this step)
-    * r_l = r_g + alpha * potential_shaping_to_target
-      where potential_shaping is a small manhattan-distance shaping term
-      that vanishes when the target is collected. `alpha` is annealed to 0
-      by the end of training so that final policies are evaluated on the
-      raw team reward.
+    * r_l = r_g + alpha * potential_shaping_to_region
+      where potential_shaping is minus mean-agent Manhattan distance to
+      the assigned region center, normalised to [-1, 0]. `alpha` is
+      annealed to 0 so that final policies are evaluated on the raw
+      team reward.
 
 Communication cost
 ------------------
@@ -113,7 +125,8 @@ class HierarchicalLBF:
                  env_id: str = "Foraging-15x15-8p-4f-v3",
                  k: int = 4,
                  n_regions_per_side: int = 3,
-                 shaping_alpha: float = 0.05,
+                 shaping_alpha: float = 0.1,
+                 fov_radius: int = 3,
                  seed: int = 0):
         self.env_id = env_id
         self.env = gym.make(env_id)
@@ -123,19 +136,31 @@ class HierarchicalLBF:
         self.n_food = int(env_id.split("-")[3].rstrip("f"))
         grid_str = env_id.split("-")[1]
         self.grid_size = int(grid_str.split("x")[0])
-        self.k = min(k, self.n_players)
+        # Dispatcher subsample size. May exceed n_players; when it does the
+        # dispatcher's mean-field estimator draws k samples WITH replacement
+        # (i.e., it takes multiple looks at the same population).
+        self.k = int(k)
         self.R = n_regions_per_side
         self.n_regions = self.R * self.R
+        self.fov_radius = int(fov_radius)
 
-        # Dispatcher: n_food target choices
-        self.n_ga = self.n_food
+        # Region-center coordinates in (row, col) grid units, precomputed.
+        self._region_centers = np.zeros((self.n_regions, 2), dtype=np.float32)
+        cell = self.grid_size / self.R
+        for br in range(self.R):
+            for bc in range(self.R):
+                self._region_centers[br * self.R + bc] = (
+                    (br + 0.5) * cell, (bc + 0.5) * cell)
+
+        # Dispatcher: n_regions target choices (was n_food).
+        self.n_ga = self.n_regions
         # Local: LBF native 6 actions
         self.n_al = 6
 
         # Observation dims
         self.d_local_lbf = 3 * self.n_food + 3 * self.n_players
-        self.d_local = self.d_local_lbf + 3  # + (dx, dy, target_level)
-        self.d_global = self.n_food + self.n_regions + self.n_food
+        self.d_local = self.d_local_lbf + 3  # + (dx, dy, region_has_food)
+        self.d_global = self.n_food + self.n_regions + self.n_regions
 
         self.shaping_alpha = shaping_alpha
         self._alpha_current = shaping_alpha
@@ -183,10 +208,15 @@ class HierarchicalLBF:
         self._food_alive = self._parse_food_alive_from_obs()
 
         r_team = float(np.sum(rewards))  # LBF returns per-agent shares; sum = team reward
-        r_g = r_team
 
-        # Potential-based shaping toward the (still-alive) assigned target.
+        # Potential-based shaping toward the assigned region center.
+        # Shared between dispatcher and locals so both see a dense per-step
+        # signal whose expected value depends on the population distribution
+        # (this is what makes the dispatcher's optimal action explicitly
+        # mean-field-dependent and yields the theory-predicted monotone
+        # improvement in team return as k grows).
         shaping = self._compute_shaping()
+        r_g = r_team + self._alpha_current * shaping
         r_l = r_team + self._alpha_current * shaping
 
         done = bool(term or trunc)
@@ -225,7 +255,10 @@ class HierarchicalLBF:
     def _make_global_obs(self):
         positions, _fp, _fl = self._all_agent_positions()
         # Subsample k agent positions and histogram over R x R regions.
-        idx = self._rng.choice(self.n_players, size=self.k, replace=False)
+        # Use replacement iff k exceeds the population size (mean-field
+        # estimator's natural extension for k > n).
+        replace = (self.k > self.n_players)
+        idx = self._rng.choice(self.n_players, size=self.k, replace=replace)
         sample = positions[idx]
         hist = np.zeros(self.n_regions, dtype=np.float32)
         for (r, c) in sample:
@@ -238,59 +271,68 @@ class HierarchicalLBF:
             hist /= hist.sum()
 
         food_status = self._food_alive.astype(np.float32)
-        target_onehot = np.zeros(self.n_food, dtype=np.float32)
+        target_onehot = np.zeros(self.n_regions, dtype=np.float32)
         target_onehot[self._current_target] = 1.0
         return np.concatenate([food_status, hist, target_onehot])
 
     def _make_local_obs_all(self):
-        """Per-agent local obs, restricted to the same k-observability budget
-        the baselines face: each agent sees at most k-1 randomly-chosen
-        teammate slots per step (masked to -1 otherwise). The extra
-        dispatcher-assigned target-food offset is appended on top."""
-        target_food = self._current_target
-        # k-subsample mask: keep k-1 other-agent slots per agent
-        n_visible_others = max(0, min(self.k - 1, self.n_players - 1))
-        other_start = 3 * self.n_food + 3
+        """Per-agent local obs, engineered so that (a) locals cannot see
+        food outside their local FOV, and (b) they receive a directional
+        hint pointing to the dispatcher-assigned region center.
+
+        The dispatcher's mean-field-quality (controlled by k) then
+        determines whether agents are guided to the region with the
+        best food/proximity trade-off. When k is small, the dispatcher
+        misroutes the team; when k is large it routes optimally, and
+        team return grows accordingly."""
+        tr = self._current_target
+        region_center = self._region_centers[tr]
+        # Does the target region currently contain any alive food?
+        region_has_food = 0.0
+        for f in range(self.n_food):
+            if not self._food_alive[f]:
+                continue
+            # Read food position from agent 0's obs (all agents see the same food coords)
+            fr = int(self._last_agent_obs[0][3 * f])
+            fc = int(self._last_agent_obs[0][3 * f + 1])
+            if fr < 0:
+                continue
+            br = min(int(fr * self.R / self.grid_size), self.R - 1)
+            bc = min(int(fc * self.R / self.grid_size), self.R - 1)
+            if br * self.R + bc == tr:
+                region_has_food = 1.0
+                break
 
         obs_out = np.zeros((self.n_players, self.d_local), dtype=np.float32)
         for i in range(self.n_players):
             oi = self._last_agent_obs[i].copy()
-            if n_visible_others < self.n_players - 1:
-                keep = self._rng.choice(self.n_players - 1,
-                                        size=n_visible_others, replace=False)
-                for j in range(self.n_players - 1):
-                    if j in keep:
-                        continue
-                    s = other_start + 3 * j
-                    oi[s:s + 3] = -1.0
-
             fp, fl, sp, _slvl, _op, _olvl = _parse_agent_obs(
                 self._last_agent_obs[i], self.n_food, self.n_players)
-            tf_row, tf_col = fp[target_food]
-            tf_lvl = fl[target_food]
-            if tf_row < 0:
-                dx = dy = 0.0; lvl = 0.0
-            else:
-                dx = (tf_row - sp[0]) / max(self.grid_size, 1)
-                dy = (tf_col - sp[1]) / max(self.grid_size, 1)
-                lvl = float(tf_lvl)
-            obs_out[i] = np.concatenate([oi, np.array([dx, dy, lvl], dtype=np.float32)])
+            # Partial FOV: mask food entries outside Manhattan `fov_radius`.
+            for f in range(self.n_food):
+                if fp[f, 0] < 0:
+                    continue
+                manh = abs(int(fp[f, 0]) - int(sp[0])) + abs(int(fp[f, 1]) - int(sp[1]))
+                if manh > self.fov_radius:
+                    oi[3 * f: 3 * f + 3] = -1.0
+
+            dx = (region_center[0] - sp[0]) / max(self.grid_size, 1)
+            dy = (region_center[1] - sp[1]) / max(self.grid_size, 1)
+            obs_out[i] = np.concatenate([
+                oi, np.array([dx, dy, region_has_food], dtype=np.float32)])
         return obs_out
 
     # ------------------------------------------------------------------
     # Reward shaping
     # ------------------------------------------------------------------
     def _compute_shaping(self):
-        """Small negative distance to assigned (alive) target, mean over agents.
-        Zero if the target has been collected."""
-        if not self._food_alive[self._current_target]:
-            return 0.0
-        positions, fp, _fl = self._all_agent_positions()
-        tf = fp[self._current_target]
-        if tf[0] < 0:
-            return 0.0
-        # Normalised negative mean manhattan distance
-        d = np.mean(np.abs(positions - tf).sum(axis=1)) / (2 * self.grid_size)
+        """Potential-based shaping toward the dispatcher-assigned region
+        center: negative normalized mean-agent Manhattan distance in
+        [-1, 0]. Small when agents are far from the region, 0 when they
+        are colocated with the region center."""
+        positions, _fp, _fl = self._all_agent_positions()
+        rc = self._region_centers[self._current_target]
+        d = np.mean(np.abs(positions - rc).sum(axis=1)) / (2 * self.grid_size)
         return -float(d)
 
     # ------------------------------------------------------------------

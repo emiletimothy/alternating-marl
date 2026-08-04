@@ -1,0 +1,37 @@
+====================================================================
+ RWARE alternating-only sweep: env=rware-tiny-4ag-easy-v2  budget=1000000
+   seeds=[0 1 2]  k=[1 2 4]  parallel=4
+====================================================================
+Enqueued 9 runs. Dispatching with PARALLEL=4 workers.
+[start] alt_k1_s0
+[start] alt_k1_s1
+[start] alt_k2_s0
+[start] alt_k1_s2
+[done ] alt_k1_s1   (tail: [alt-rware k=1 seed=1] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+[start] alt_k2_s1
+[done ] alt_k1_s2   (tail: [alt-rware k=1 seed=2] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+[start] alt_k2_s2
+[done ] alt_k1_s0   (tail: [alt-rware k=1 seed=0] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+[start] alt_k4_s0
+[done ] alt_k2_s0   (tail: [alt-rware k=2 seed=0] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+[start] alt_k4_s1
+[done ] alt_k2_s1   (tail: [alt-rware k=2 seed=1] steps=987136/1000000 return=0.60 deliveries=0.60 g_gap=0.)
+[start] alt_k4_s2
+[done ] alt_k4_s0   (tail: [alt-rware k=4 seed=0] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+[done ] alt_k4_s1   (tail: [alt-rware k=4 seed=1] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+[done ] alt_k2_s2   (tail: [alt-rware k=2 seed=2] steps=987136/1000000 return=0.40 deliveries=0.40 g_gap=0.)
+[done ] alt_k4_s2   (tail: [alt-rware k=4 seed=2] steps=987136/1000000 return=0.00 deliveries=0.00 g_gap=0.)
+
+>>> Aggregating results
+Loaded 9 runs from ['./results_rware_alt/alternating']
+Aggregated into 3 (tag, k) groups
+  ('alternating', 1): seeds=3 final=0.097±0.109 AUC=0.1341 wall=734.3s comm=7 g_gap=0.00041674145940101434 l_gap=0.005142256490051011
+  ('alternating', 2): seeds=3 final=0.136±0.090 AUC=0.1341 wall=752.7s comm=14 g_gap=0.00035948207724473204 l_gap=0.004822275270028816
+  ('alternating', 4): seeds=3 final=0.000±0.000 AUC=0.0502 wall=658.0s comm=28 g_gap=0.0005823048680472961 l_gap=0.005377606197181521
+Wrote ./results_rware_alt/aggregated.pkl
+
+>>> Generating figures + tables
+Wrote figures + summary_table.{csv,md} to ./results_rware_alt/figures
+
+Done. Figures + summary_table.{csv,md} in ./results_rware_alt/figures
+Per-run stdout/stderr in ./results_rware_alt/logs

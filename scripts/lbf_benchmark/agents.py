@@ -13,10 +13,39 @@ budget, exactly like the baselines.
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+
+# ---------------------------------------------------------------------------
+# torch.compile helper — small MLPs get modest CPU speedups (5-15%). Wrapped
+# in try/except so any compile error transparently falls back to eager.
+# Disable via env: `AGENTS_NO_COMPILE=1`.
+# ---------------------------------------------------------------------------
+_COMPILE_ENABLED = os.environ.get("AGENTS_NO_COMPILE", "0") != "1"
+
+# Disable donated buffers so that TRPO's Hessian-vector-product path
+# (which uses create_graph=True in _flat_grad) works with compiled modules.
+try:
+    import torch._functorch.config as _functorch_config
+    _functorch_config.donated_buffer = False
+except Exception:
+    pass
+
+
+def _maybe_compile(module: nn.Module) -> nn.Module:
+    if not _COMPILE_ENABLED:
+        return module
+    if not hasattr(torch, "compile"):
+        return module
+    try:
+        return torch.compile(module, dynamic=True)
+    except Exception:
+        return module
 
 
 # ---------------------------------------------------------------------------
@@ -105,10 +134,10 @@ class DispatcherAgent:
     def __init__(self, in_dim: int, n_actions: int, hidden: int = 128,
                  lr: float = 3e-4, gamma: float = 0.99, lam: float = 0.95,
                  clip_eps: float = 0.2, entropy_coeff: float = 0.01,
-                 value_coeff: float = 0.5, n_epochs: int = 4,
+                 value_coeff: float = 0.5, n_epochs: int = 2,
                  minibatch_size: int = 256):
-        self.policy = MLPPolicy(in_dim, n_actions, hidden)
-        self.value = MLPValue(in_dim, hidden)
+        self.policy = _maybe_compile(MLPPolicy(in_dim, n_actions, hidden))
+        self.value = _maybe_compile(MLPValue(in_dim, hidden))
         self.opt = torch.optim.Adam(
             list(self.policy.parameters()) + list(self.value.parameters()), lr=lr)
         self.gamma = gamma; self.lam = lam
@@ -237,11 +266,14 @@ class LocalAgentTRPO:
 
     def __init__(self, in_dim: int, n_actions: int, hidden: int = 128,
                  v_lr: float = 3e-4, gamma: float = 0.99, lam: float = 0.95,
-                 max_kl: float = 0.01, cg_iters: int = 10, cg_damping: float = 0.1,
-                 line_search_steps: int = 10, v_epochs: int = 5,
+                 max_kl: float = 0.01, cg_iters: int = 5, cg_damping: float = 0.1,
+                 line_search_steps: int = 6, v_epochs: int = 3,
                  minibatch_size: int = 256):
+        # TRPO's Hessian-vector product needs double-backward, which
+        # torch.compile+aot_autograd doesn't currently support. Keep the
+        # local policy eager; still compile the value net.
         self.policy = MLPPolicy(in_dim, n_actions, hidden)
-        self.value = MLPValue(in_dim, hidden)
+        self.value = _maybe_compile(MLPValue(in_dim, hidden))
         self.v_opt = torch.optim.Adam(self.value.parameters(), lr=v_lr)
         self.gamma = gamma; self.lam = lam
         self.max_kl = max_kl

@@ -2,12 +2,14 @@
 
 Approximate Nash-equilibrium policies for hierarchical multi-agent systems with **one global agent** (a "dispatcher") and $n$ **homogeneous local agents**, without paying the full $O(n)$ sample complexity. The dispatcher only ever observes a *random subsample* of size $k \ll n$.
 
-This repository contains two complementary implementations:
+This repository contains four complementary implementations:
 
 | Setup | Module | State / action spaces | Optimisers |
 |---|---|---|---|
 | **Tabular** (original) | `scripts/` | discrete (5 zones × 5 bins, 30 agents) | sample-based VI + model-based VI |
 | **Continuous** (current) | `scripts/function_approximation/` | $\mathbb{R}$-valued, 500 agents, $B = 5$ histogram bins | supervised CE + **TRPO** |
+| **LBF benchmark** | `scripts/lbf_benchmark/` | Level-Based Foraging (`Foraging-15x15-8p-4f-v3`) | Alternating-MARL vs IPPO / MAPPO / QMIX |
+| **RWARE benchmark** | `scripts/rware_benchmark/` | Robotic Warehouse (`rware-small-16ag-v2`, 16 agents) | Alternating-MARL vs IPPO / MAPPO / QMIX — dispatcher assigns a priority shelf / workstation / warehouse region |
 
 The two share the same problem template — only the representation and the optimisers change.
 

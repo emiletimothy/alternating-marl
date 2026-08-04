@@ -1,0 +1,27 @@
+/Users/emile/Documents/Nash-Mean-Field-Subsampling-MARL/venv/lib/python3.12/site-packages/gymnasium/utils/passive_env_checker.py:244: UserWarning: [33mWARN: The reward returned by `step()` must be a float, int, np.integer or np.floating, actual type: <class 'list'>[0m
+  logger.warn(
+[alt k=5 seed=1] steps=4096/500000  return=0.000  completion=0.00%  g_kl=0.0076 l_kl=0.0041  wall=6.9s
+[alt k=5 seed=1] steps=24576/500000  return=0.014  completion=2.50%  g_kl=0.0139 l_kl=0.0036  wall=36.6s
+[alt k=5 seed=1] steps=45056/500000  return=0.031  completion=5.00%  g_kl=0.0129 l_kl=0.0041  wall=63.3s
+[alt k=5 seed=1] steps=65536/500000  return=0.037  completion=5.00%  g_kl=0.0201 l_kl=0.0036  wall=93.3s
+[alt k=5 seed=1] steps=86016/500000  return=0.047  completion=7.50%  g_kl=0.0123 l_kl=0.0035  wall=120.5s
+[alt k=5 seed=1] steps=106496/500000  return=0.040  completion=7.50%  g_kl=0.0071 l_kl=0.0039  wall=147.3s
+[alt k=5 seed=1] steps=126976/500000  return=0.037  completion=5.00%  g_kl=0.0133 l_kl=0.0041  wall=180.4s
+[alt k=5 seed=1] steps=147456/500000  return=0.110  completion=12.50%  g_kl=0.0137 l_kl=0.0036  wall=228.9s
+[alt k=5 seed=1] steps=167936/500000  return=0.081  completion=10.00%  g_kl=0.0130 l_kl=0.0038  wall=281.0s
+[alt k=5 seed=1] steps=188416/500000  return=0.045  completion=7.50%  g_kl=0.0039 l_kl=0.0041  wall=328.6s
+[alt k=5 seed=1] steps=208896/500000  return=0.183  completion=22.50%  g_kl=0.0126 l_kl=0.0049  wall=380.3s
+[alt k=5 seed=1] steps=229376/500000  return=0.073  completion=10.00%  g_kl=0.0083 l_kl=0.0038  wall=426.8s
+[alt k=5 seed=1] steps=249856/500000  return=0.035  completion=5.00%  g_kl=0.0193 l_kl=0.0038  wall=478.4s
+[alt k=5 seed=1] steps=270336/500000  return=0.017  completion=2.50%  g_kl=0.0038 l_kl=0.0043  wall=535.9s
+[alt k=5 seed=1] steps=290816/500000  return=0.014  completion=2.50%  g_kl=0.0098 l_kl=0.0046  wall=587.0s
+[alt k=5 seed=1] steps=311296/500000  return=0.000  completion=0.00%  g_kl=0.0017 l_kl=0.0040  wall=631.9s
+[alt k=5 seed=1] steps=331776/500000  return=0.037  completion=5.00%  g_kl=0.0101 l_kl=0.0056  wall=678.3s
+[alt k=5 seed=1] steps=352256/500000  return=0.063  completion=10.00%  g_kl=0.0014 l_kl=0.0046  wall=729.2s
+[alt k=5 seed=1] steps=372736/500000  return=0.022  completion=2.50%  g_kl=0.0038 l_kl=0.0041  wall=777.2s
+[alt k=5 seed=1] steps=393216/500000  return=0.068  completion=10.00%  g_kl=0.0069 l_kl=0.0049  wall=824.2s
+[alt k=5 seed=1] steps=413696/500000  return=0.014  completion=2.50%  g_kl=0.0112 l_kl=0.0046  wall=859.9s
+[alt k=5 seed=1] steps=434176/500000  return=0.030  completion=5.00%  g_kl=0.0124 l_kl=0.0050  wall=888.8s
+[alt k=5 seed=1] steps=454656/500000  return=0.042  completion=5.00%  g_kl=0.0020 l_kl=0.0053  wall=919.2s
+[alt k=5 seed=1] steps=475136/500000  return=0.037  completion=5.00%  g_kl=0.0115 l_kl=0.0042  wall=950.6s
+[alt k=5 seed=1] steps=495616/500000  return=0.000  completion=0.00%  g_kl=0.0014 l_kl=0.0044  wall=983.3s

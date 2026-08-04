@@ -1,0 +1,125 @@
+{
+  "config": {
+    "env_id": "rware-small-16ag-v2",
+    "k": 4,
+    "total_env_steps": 60000,
+    "rollout_len": 4096,
+    "hidden": 128,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "lr": 0.0003,
+    "clip_eps": 0.2,
+    "entropy_coeff": 0.01,
+    "value_coeff": 0.5,
+    "n_epochs": 4,
+    "minibatch_size": 512,
+    "seed": 0,
+    "eval_every_steps": 20000,
+    "eval_episodes": 5,
+    "eval_horizon": 500,
+    "log_dir": "./results_rware/baselines",
+    "tag": "mappo",
+    "centralised_critic": true
+  },
+  "n_params_actor": 28677,
+  "n_params_critic": 199041,
+  "comm_bits_per_step": 128,
+  "eval": [
+    {
+      "step": 4096,
+      "team_return": 0.0,
+      "completion_rate": 0.0,
+      "wall_time": 8.949395895004272
+    },
+    {
+      "step": 24576,
+      "team_return": 0.0,
+      "completion_rate": 0.0,
+      "wall_time": 101.34424710273743
+    },
+    {
+      "step": 45056,
+      "team_return": 0.0,
+      "completion_rate": 0.0,
+      "wall_time": 206.49170780181885
+    }
+  ],
+  "stability": [
+    {
+      "steps": 4096,
+      "kl": 0.0056291784808308876,
+      "policy_delta": 0.06809806823730469
+    },
+    {
+      "steps": 8192,
+      "kl": 0.0056924335558505845,
+      "policy_delta": 0.05243873596191406
+    },
+    {
+      "steps": 12288,
+      "kl": 0.005441950962449482,
+      "policy_delta": 0.0756063461303711
+    },
+    {
+      "steps": 16384,
+      "kl": 0.006232255535223885,
+      "policy_delta": 0.0914621353149414
+    },
+    {
+      "steps": 20480,
+      "kl": 0.0048488846789496165,
+      "policy_delta": 0.1078176498413086
+    },
+    {
+      "steps": 24576,
+      "kl": 0.004843995037845161,
+      "policy_delta": 0.11194229125976562
+    },
+    {
+      "steps": 28672,
+      "kl": 0.005413781609149737,
+      "policy_delta": 0.06525135040283203
+    },
+    {
+      "steps": 32768,
+      "kl": 0.0054751020302319375,
+      "policy_delta": 0.0634613037109375
+    },
+    {
+      "steps": 36864,
+      "kl": 0.005283138909362606,
+      "policy_delta": 0.10303497314453125
+    },
+    {
+      "steps": 40960,
+      "kl": 0.0051502580333817605,
+      "policy_delta": 0.0810251235961914
+    },
+    {
+      "steps": 45056,
+      "kl": 0.004780756728450797,
+      "policy_delta": 0.106109619140625
+    },
+    {
+      "steps": 49152,
+      "kl": 0.004721911106344123,
+      "policy_delta": 0.08603286743164062
+    },
+    {
+      "steps": 53248,
+      "kl": 0.004760281648032105,
+      "policy_delta": 0.04838371276855469
+    },
+    {
+      "steps": 57344,
+      "kl": 0.005261322190335704,
+      "policy_delta": 0.05313301086425781
+    },
+    {
+      "steps": 60000,
+      "kl": 0.0058542250480968505,
+      "policy_delta": 0.06519222259521484
+    }
+  ],
+  "total_wall_time": 309.146057844162
+}
