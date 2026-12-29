@@ -41,8 +41,9 @@ Local action space is the native rware Discrete(5):
 Reward decomposition (per env step)
 -----------------------------------
     r_g = team_reward = sum(rware_rewards)     # +1 per successful delivery
-    r_l = r_g + alpha * potential_shaping      # small assign-target shaping,
-                                               # annealed to 0
+    r_l = r_g + alpha * progress      # one value per robot: how much
+                                      # closer it moved to the target.
+                                      # alpha is annealed to 0
 
 Communication cost (bits/env step)
 ----------------------------------
@@ -176,6 +177,7 @@ class HierarchicalRWARE:
         self._current_target_xy = self._target_xy_for_action(self._current_target)
 
         pre_pickups = self._requested_carrying_ids()
+        dist_before = self._target_distances()
 
         action_tuple = tuple(int(a) for a in a_l_vec)
         obs, rewards, term, trunc, _info = self.env.step(action_tuple)
@@ -188,12 +190,12 @@ class HierarchicalRWARE:
         # rware may return per-agent rewards as list/ndarray.
         r_team = float(np.sum(np.asarray(rewards, dtype=np.float64)))
         pickup_bonus = self._pickup_current * float(new_pickups)
-        shaping = self._compute_shaping()
+        progress = dist_before - self._target_distances()
         # Both r_g and r_l see the pickup bonus (bootstraps sparse team
-        # reward). r_l additionally gets potential-shaping toward its
-        # assigned target. Both terms anneal to zero over training.
+        # reward). r_l additionally rewards each robot's own progress
+        # toward the assigned target. Both terms anneal to zero over training.
         r_g = r_team + pickup_bonus
-        r_l = r_team + pickup_bonus + self._alpha_current * shaping
+        r_l = r_team + pickup_bonus + self._alpha_current * progress
 
         done = bool(term or trunc)
         return (self._make_global_obs(),
@@ -295,14 +297,14 @@ class HierarchicalRWARE:
         return obs_out
 
     # ------------------------------------------------------------------
-    # Potential-based shaping toward assigned target.
+    # Distances used to reward progress toward the assigned target.
     # ------------------------------------------------------------------
-    def _compute_shaping(self):
+    def _target_distances(self):
+        """Each robot's normalised Manhattan distance to the target."""
         pos, _ = self._all_agent_states()
         tx, ty = self._current_target_xy
-        d = np.mean(np.abs(pos[:, 0] - tx) + np.abs(pos[:, 1] - ty))
-        norm = max(self.grid_h + self.grid_w, 1)
-        return -float(d / norm)
+        d = np.abs(pos[:, 0] - tx) + np.abs(pos[:, 1] - ty)
+        return d / max(self.grid_h + self.grid_w, 1)
 
     # ------------------------------------------------------------------
     def comm_bits_per_step(self) -> int:

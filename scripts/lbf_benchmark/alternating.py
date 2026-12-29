@@ -8,9 +8,9 @@ The unit of comparison across algorithms is *underlying LBF env steps*
 
 The alternating loop consists of outer iterations. Each outer iteration:
 
-    G-phase : collect ``rollout_len_g`` env steps with π_l fixed (deterministic),
+    G-phase : collect ``rollout_len_g`` env steps with π_l fixed (sampled),
               store dispatcher transitions, run PPO update.
-    L-phase : collect ``rollout_len_l`` env steps with π_g fixed (deterministic),
+    L-phase : collect ``rollout_len_l`` env steps with π_g fixed (sampled),
               store per-agent transitions, run TRPO update.
 
 Total env steps per outer iter = rollout_len_g + rollout_len_l. Training
@@ -84,15 +84,18 @@ def _param_norm(module):
 
 def evaluate(env: HierarchicalLBF, dispatcher: DispatcherAgent,
              local: LocalAgentTRPO, n_episodes: int, horizon: int, seed: int):
-    """Deterministic eval; returns (mean_team_return, completion_rate)."""
+    """Evaluate with sampled actions, as in training.
+
+    Returns (mean_team_return, completion_rate).
+    """
     returns, completions = [], []
     total_food = env.n_food
     for e in range(n_episodes):
         s_g, s_l = env.reset(seed=seed + e)
         total = 0.0
         for _ in range(horizon):
-            a_g, _ = dispatcher.act(s_g, deterministic=True)
-            a_l, _ = local.act_vec(s_l, deterministic=True)
+            a_g, _ = dispatcher.act(s_g)
+            a_l, _ = local.act_vec(s_l)
             s_g, s_l, r_g, _r_l, done, info = env.step(a_g, a_l)
             total += info["team_reward"]
             if done:
@@ -143,12 +146,12 @@ def train(cfg: AlternatingConfig):
         env.set_shaping_weight(frac_remaining)
 
         # ------------------------------------------------------------------
-        # G-phase: collect rollout with π_l fixed (deterministic), train PPO.
+        # G-phase: collect rollout with π_l fixed (sampled), train PPO.
         # ------------------------------------------------------------------
         g_steps = 0
         while g_steps < cfg.rollout_len_g and steps_done < cfg.total_env_steps:
             a_g, v_g = dispatcher.act(s_g)
-            a_l, _ = local.act_vec(s_l, deterministic=True)
+            a_l, _ = local.act_vec(s_l)
             n_s_g, n_s_l, r_g, _r_l, done, _info = env.step(a_g, a_l)
             dispatcher.buffer.add(s_g, a_g, r_g, done, v_g)
             s_g, s_l = n_s_g, n_s_l
@@ -162,18 +165,20 @@ def train(cfg: AlternatingConfig):
         g_stats = dispatcher.update(last_value=last_v)
 
         # ------------------------------------------------------------------
-        # L-phase: collect rollout with π_g fixed (deterministic), train TRPO.
+        # L-phase: collect rollout with π_g fixed (sampled), train TRPO.
         # ------------------------------------------------------------------
         l_steps = 0
         # We interleave n_players transitions per env step (shared policy).
         while l_steps < cfg.rollout_len_l and steps_done < cfg.total_env_steps:
-            a_g, _ = dispatcher.act(s_g, deterministic=True)
+            a_g, _ = dispatcher.act(s_g)
             a_l, v_l = local.act_vec(s_l)
             n_s_g, n_s_l, _r_g, r_l, done, _info = env.step(a_g, a_l)
-            # Store one transition per agent (shared policy). Reward is the
-            # (shaped) team reward, same for every agent.
+            # Store one transition per agent (shared policy). The reward is
+            # the team reward plus that agent's own shaping term.
+            # Some envs return one reward for all agents, others one per agent.
+            r_l = np.broadcast_to(r_l, (env.n_players,))
             for i in range(env.n_players):
-                local.buffer.add(s_l[i], int(a_l[i]), r_l, done, float(v_l[i]))
+                local.buffer.add(s_l[i], int(a_l[i]), float(r_l[i]), done, float(v_l[i]))
             s_g, s_l = n_s_g, n_s_l
             l_steps += 1; steps_done += 1
             if done:
@@ -239,6 +244,8 @@ if __name__ == "__main__":
     p.add_argument("--rollout_len_g", type=int, default=2048)
     p.add_argument("--rollout_len_l", type=int, default=2048)
     p.add_argument("--hidden", type=int, default=128)
+    p.add_argument("--trpo_max_kl", type=float, default=0.01)
+    p.add_argument("--shaping_alpha", type=float, default=0.05)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--tag", default="alternating")
     p.add_argument("--log_dir", default="./results/alternating")
@@ -250,7 +257,8 @@ if __name__ == "__main__":
         env_id=args.env_id, k=args.k,
         total_env_steps=args.total_env_steps,
         rollout_len_g=args.rollout_len_g, rollout_len_l=args.rollout_len_l,
-        hidden=args.hidden, seed=args.seed, tag=args.tag,
+        hidden=args.hidden, trpo_max_kl=args.trpo_max_kl,
+        shaping_alpha=args.shaping_alpha, seed=args.seed, tag=args.tag,
         log_dir=args.log_dir, eval_every_steps=args.eval_every_steps,
         eval_episodes=args.eval_episodes,
     )

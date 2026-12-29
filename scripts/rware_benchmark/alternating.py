@@ -114,7 +114,7 @@ def train(cfg: AlternatingConfig):
         g_steps = 0
         while g_steps < cfg.rollout_len_g and steps_done < cfg.total_env_steps:
             a_g, v_g = dispatcher.act(s_g)
-            a_l, _ = local.act_vec(s_l, deterministic=True)
+            a_l, _ = local.act_vec(s_l)
             n_s_g, n_s_l, r_g, _r_l, done, _info = env.step(a_g, a_l)
             dispatcher.buffer.add(s_g, a_g, r_g, done, v_g)
             s_g, s_l = n_s_g, n_s_l
@@ -127,11 +127,13 @@ def train(cfg: AlternatingConfig):
         # ------ L-phase ------
         l_steps = 0
         while l_steps < cfg.rollout_len_l and steps_done < cfg.total_env_steps:
-            a_g, _ = dispatcher.act(s_g, deterministic=True)
+            a_g, _ = dispatcher.act(s_g)
             a_l, v_l = local.act_vec(s_l)
             n_s_g, n_s_l, _r_g, r_l, done, _info = env.step(a_g, a_l)
+            # Some envs return one reward for all agents, others one per agent.
+            r_l = np.broadcast_to(r_l, (env.n_players,))
             for i in range(env.n_players):
-                local.buffer.add(s_l[i], int(a_l[i]), r_l, done, float(v_l[i]))
+                local.buffer.add(s_l[i], int(a_l[i]), float(r_l[i]), done, float(v_l[i]))
             s_g, s_l = n_s_g, n_s_l
             l_steps += 1; steps_done += 1
             if done: s_g, s_l = env.reset()

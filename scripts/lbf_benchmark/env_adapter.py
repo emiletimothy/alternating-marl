@@ -23,8 +23,8 @@ far, and team return is low. As k grows the estimator converges to the
 true population distribution, the dispatcher picks the region with the
 best food/agent trade-off, and team return improves monotonically.
 
-- Dispatcher observation (dim = n_food + n_regions + n_regions):
-    * global food-status vector (which food are still present, one-hot per food)
+- Dispatcher observation (dim = 3 * n_regions):
+    * histogram of the remaining food over the R x R region grid
     * k-subsample histogram of agent positions over an R x R region grid
     * currently-broadcast target region (one-hot over n_regions)
 
@@ -44,9 +44,9 @@ best food/agent trade-off, and team return improves monotonically.
 
 - Reward decomposition (evaluated per env step):
     * r_g = team reward (raw LBF reward summed across agents this step)
-    * r_l = r_g + alpha * potential_shaping_to_region
-      where potential_shaping is minus mean-agent Manhattan distance to
-      the assigned region center, normalised to [-1, 0]. `alpha` is
+    * r_l = r_g + alpha * progress, one value per agent, where progress is
+      how much closer the agent moved to the assigned region center in this
+      step (normalised Manhattan distance). `alpha` is
       annealed to 0 so that final policies are evaluated on the raw
       team reward.
 
@@ -79,27 +79,6 @@ except ImportError as e:  # pragma: no cover
 #      self_row, self_col, self_level,
 #      other_1_row, other_1_col, other_1_level, ..., other_{N-1}_*]
 # Missing / removed food or unseen agent slots are filled with -1.
-
-def _parse_agent_obs(obs_i: np.ndarray, n_food: int, n_players: int):
-    """Return (food_pos[F,2], food_level[F], self_pos[2], self_level,
-    other_pos[N-1,2], other_level[N-1])."""
-    idx = 0
-    food_pos = np.zeros((n_food, 2), dtype=np.int32)
-    food_lvl = np.zeros(n_food, dtype=np.int32)
-    for f in range(n_food):
-        food_pos[f, 0] = int(obs_i[idx]); idx += 1
-        food_pos[f, 1] = int(obs_i[idx]); idx += 1
-        food_lvl[f] = int(obs_i[idx]); idx += 1
-    self_pos = np.array([int(obs_i[idx]), int(obs_i[idx + 1])], dtype=np.int32)
-    self_level = int(obs_i[idx + 2])
-    idx += 3
-    other_pos = np.zeros((n_players - 1, 2), dtype=np.int32)
-    other_lvl = np.zeros(n_players - 1, dtype=np.int32)
-    for j in range(n_players - 1):
-        other_pos[j, 0] = int(obs_i[idx]); idx += 1
-        other_pos[j, 1] = int(obs_i[idx]); idx += 1
-        other_lvl[j] = int(obs_i[idx]); idx += 1
-    return food_pos, food_lvl, self_pos, self_level, other_pos, other_lvl
 
 
 # ---------------------------------------------------------------------------
@@ -160,7 +139,7 @@ class HierarchicalLBF:
         # Observation dims
         self.d_local_lbf = 3 * self.n_food + 3 * self.n_players
         self.d_local = self.d_local_lbf + 3  # + (dx, dy, region_has_food)
-        self.d_global = self.n_food + self.n_regions + self.n_regions
+        self.d_global = self.n_regions + self.n_regions + self.n_regions
 
         self.shaping_alpha = shaping_alpha
         self._alpha_current = shaping_alpha
@@ -199,6 +178,7 @@ class HierarchicalLBF:
     def step(self, a_g: int, a_l_vec: np.ndarray):
         # Dispatcher assignment persists across the env step.
         self._current_target = int(a_g)
+        dist_before = self._target_distances()
 
         # Advance the underlying LBF env.
         action_tuple = tuple(int(a) for a in a_l_vec)
@@ -209,15 +189,12 @@ class HierarchicalLBF:
 
         r_team = float(np.sum(rewards))  # LBF returns per-agent shares; sum = team reward
 
-        # Potential-based shaping toward the assigned region center.
-        # Shared between dispatcher and locals so both see a dense per-step
-        # signal whose expected value depends on the population distribution
-        # (this is what makes the dispatcher's optimal action explicitly
-        # mean-field-dependent and yields the theory-predicted monotone
-        # improvement in team return as k grows).
-        shaping = self._compute_shaping()
-        r_g = r_team + self._alpha_current * shaping
-        r_l = r_team + self._alpha_current * shaping
+        # Each agent is rewarded for its own progress toward the assigned
+        # region. The dispatcher sees only the team reward, so it cannot
+        # gain by picking the region closest to the agents.
+        progress = dist_before - self._target_distances()
+        r_g = r_team
+        r_l = r_team + self._alpha_current * progress
 
         done = bool(term or trunc)
         return (self._make_global_obs(),
@@ -232,25 +209,34 @@ class HierarchicalLBF:
     # ------------------------------------------------------------------
     def _parse_food_alive_from_obs(self):
         """A food is 'alive' if any agent sees a non-(-1) row for it."""
-        alive = np.zeros(self.n_food, dtype=bool)
-        for o in self._last_agent_obs:
-            fp, _fl, _sp, _sll, _op, _oll = _parse_agent_obs(
-                o, self.n_food, self.n_players)
-            alive |= (fp[:, 0] >= 0)
-        return alive
+        o = np.stack(self._last_agent_obs)[:, :3 * self.n_food]
+        return (o.reshape(self.n_players, self.n_food, 3)[:, :, 0] >= 0).any(axis=0)
+
+    def _food_region_hist(self):
+        """Fraction of all food items still present in each region."""
+        hist = np.zeros(self.n_regions, dtype=np.float32)
+        o0 = self._last_agent_obs[0]
+        for f in range(self.n_food):
+            fr, fc = int(o0[3 * f]), int(o0[3 * f + 1])
+            if fr < 0:
+                continue
+            br = min(int(fr * self.R / self.grid_size), self.R - 1)
+            bc = min(int(fc * self.R / self.grid_size), self.R - 1)
+            hist[br * self.R + bc] += 1.0 / self.n_food
+        return hist
+
+    def _target_distances(self):
+        """Each agent's normalised Manhattan distance to the target region."""
+        positions, _fp, _fl = self._all_agent_positions()
+        rc = self._region_centers[self._current_target]
+        return np.abs(positions - rc).sum(axis=1) / (2 * self.grid_size)
 
     def _all_agent_positions(self):
-        """Reconstruct all n_players positions from agent 0's obs."""
-        o0 = self._last_agent_obs[0]
-        fp, fl, self_pos, _slvl, other_pos, _olvl = _parse_agent_obs(
-            o0, self.n_food, self.n_players)
-        positions = np.vstack([self_pos[None, :], other_pos])
-        # Substitute self view for each agent to correctly recover its position.
-        for i in range(1, self.n_players):
-            oi = self._last_agent_obs[i]
-            _, _, sp_i, _, _, _ = _parse_agent_obs(oi, self.n_food, self.n_players)
-            positions[i] = sp_i
-        return positions, fp, fl
+        """Every agent's own (row, col), read from its own observation."""
+        o = np.stack(self._last_agent_obs)
+        j = 3 * self.n_food
+        food = o[0, :j].reshape(self.n_food, 3)
+        return o[:, j:j + 2], food[:, :2], food[:, 2]
 
     def _make_global_obs(self):
         positions, _fp, _fl = self._all_agent_positions()
@@ -270,7 +256,7 @@ class HierarchicalLBF:
         if hist.sum() > 0:
             hist /= hist.sum()
 
-        food_status = self._food_alive.astype(np.float32)
+        food_status = self._food_region_hist()
         target_onehot = np.zeros(self.n_regions, dtype=np.float32)
         target_onehot[self._current_target] = 1.0
         return np.concatenate([food_status, hist, target_onehot])
@@ -303,37 +289,29 @@ class HierarchicalLBF:
                 region_has_food = 1.0
                 break
 
-        obs_out = np.zeros((self.n_players, self.d_local), dtype=np.float32)
-        for i in range(self.n_players):
-            oi = self._last_agent_obs[i].copy()
-            fp, fl, sp, _slvl, _op, _olvl = _parse_agent_obs(
-                self._last_agent_obs[i], self.n_food, self.n_players)
-            # Partial FOV: mask food entries outside Manhattan `fov_radius`.
-            for f in range(self.n_food):
-                if fp[f, 0] < 0:
-                    continue
-                manh = abs(int(fp[f, 0]) - int(sp[0])) + abs(int(fp[f, 1]) - int(sp[1]))
-                if manh > self.fov_radius:
-                    oi[3 * f: 3 * f + 3] = -1.0
-
-            dx = (region_center[0] - sp[0]) / max(self.grid_size, 1)
-            dy = (region_center[1] - sp[1]) / max(self.grid_size, 1)
-            obs_out[i] = np.concatenate([
-                oi, np.array([dx, dy, region_has_food], dtype=np.float32)])
+        o = np.stack(self._last_agent_obs)
+        j = 3 * self.n_food
+        food = o[:, :j].reshape(self.n_players, self.n_food, 3).copy()
+        pos = o[:, j:j + 2]
+        # Partial FOV: mask food entries outside Manhattan `fov_radius`.
+        manh = np.abs(food[:, :, :2] - pos[:, None, :]).sum(axis=2)
+        food[(food[:, :, 0] >= 0) & (manh > self.fov_radius)] = -1.0
+        # Give visible food relative to the agent, and scale all coordinates
+        # to about [-1, 1] so that the tanh networks do not saturate.
+        g = float(self.grid_size)
+        seen = food[:, :, 0] >= 0
+        food[:, :, :2] = np.where(seen[:, :, None],
+                                  (food[:, :, :2] - pos[:, None, :]) / self.fov_radius, 0.0)
+        food[:, :, 2] = np.where(seen, food[:, :, 2] / 3.0, -1.0)
+        agents = o[:, j:].reshape(self.n_players, self.n_players, 3).copy()
+        agents[:, :, :2] /= g
+        agents[:, :, 2] /= 3.0
+        offset = (region_center[None, :] - pos) / g
+        flag = np.full((self.n_players, 1), region_has_food, dtype=np.float32)
+        obs_out = np.concatenate([
+            food.reshape(self.n_players, -1), agents.reshape(self.n_players, -1),
+            offset, flag], axis=1).astype(np.float32)
         return obs_out
-
-    # ------------------------------------------------------------------
-    # Reward shaping
-    # ------------------------------------------------------------------
-    def _compute_shaping(self):
-        """Potential-based shaping toward the dispatcher-assigned region
-        center: negative normalized mean-agent Manhattan distance in
-        [-1, 0]. Small when agents are far from the region, 0 when they
-        are colocated with the region center."""
-        positions, _fp, _fl = self._all_agent_positions()
-        rc = self._region_centers[self._current_target]
-        d = np.mean(np.abs(positions - rc).sum(axis=1)) / (2 * self.grid_size)
-        return -float(d)
 
     # ------------------------------------------------------------------
     # Communication cost (bits per env step for the dispatcher observation)

@@ -45,7 +45,7 @@ pip install -r requirements.txt      # adds `rware>=2.0.0`
 | MLP width × depth | 128 × 2, tanh activation |
 | Optimizer | Adam |
 | Env-step budget | 2M (default; configurable via `TOTAL_STEPS`) — RWARE deliveries are sparse; the SEED / QMIX / MAPPO / IPPO papers use **20–40M steps**. For quick demos use `rware-tiny-*-easy-v2` variants + shorter budgets. |
-| Eval | 5 deterministic episodes every 20k env steps, horizon 500 |
+| Eval | 5 episodes (alternating-MARL samples its actions) every 20k env steps, horizon 500 |
 | Seeds | 5 independent (0..4) by default, up to 10 recommended for tight CIs |
 | Discount γ | 0.99 |
 | **Per-agent coordination budget** | **each agent's obs is augmented with a k-agent region-histogram summary** — identical across alternating locals, IPPO agents, MAPPO actors, and QMIX per-agent Q-nets |
@@ -76,7 +76,7 @@ component, plotted separately) is:
 
 | Algorithm | Actor updates | Critic / value | Extra |
 |---|---|---|---|
-| Alternating (this repo) | PPO for dispatcher; **TRPO** for shared local policy | Per-agent MLP value + dispatcher value | k-subsample histogram; potential shaping annealed to 0 |
+| Alternating (this repo) | PPO for dispatcher; **TRPO** for shared local policy | Per-agent MLP value + dispatcher value | k-subsample histogram; per-agent progress shaping annealed to 0 |
 | IPPO | PPO, shared params | Per-agent MLP | Fully decentralised |
 | MAPPO | PPO, shared params | **Centralised** MLP over concat(obs_i) | Standard CTDE |
 | QMIX | Off-policy DQN, shared params | Monotonic mixer over global state | Replay 200k, target sync every 2k, ε-greedy 1.0 → 0.05 |
@@ -179,7 +179,7 @@ python scripts/rware_benchmark/baselines_qmix.py --k 4 --seed 0
 - **Capacity**: dispatcher and local actor each have 2 × 128-hidden MLPs,
   matching each baseline actor exactly.
 - **Reward for comparison**: raw team return (`env_reward` = sum of rware
-  per-agent rewards, +1 per successful delivery). Potential shaping in
+  per-agent rewards, +1 per successful delivery). Progress shaping in
   alternating-MARL is linearly annealed to zero so final policies are
   evaluated identically.
 - **Communication cost**: bits/step for MAPPO/QMIX is `n · log2(H·W)`

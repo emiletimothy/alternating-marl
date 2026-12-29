@@ -305,9 +305,23 @@ class LocalAgentTRPO:
         """last_values: array of shape (n_players,) — bootstrap for tail state."""
         if len(self.buffer) == 0:
             return {"surrogate": 0.0, "kl": 0.0, "value_loss": 0.0, "accepted": True}
-        # Buffer holds interleaved per-agent transitions; treat sequentially.
-        adv, ret = self.buffer.gae(self.gamma, self.lam,
-                                   last_value=float(np.mean(last_values)))
+        # The buffer interleaves agents: step t holds entries t*n .. t*n+n-1.
+        # Each agent must get its own GAE pass along the time axis.
+        n = len(last_values)
+        T = len(self.buffer) // n
+        rew = np.asarray(self.buffer.rewards, dtype=np.float32).reshape(T, n)
+        val = np.asarray(self.buffer.values, dtype=np.float32).reshape(T, n)
+        nonterm = 1.0 - np.asarray(self.buffer.dones, dtype=np.float32).reshape(T, n)
+        adv = np.zeros((T, n), dtype=np.float32)
+        last_gae = np.zeros(n, dtype=np.float32)
+        next_v = np.asarray(last_values, dtype=np.float32)
+        for t in reversed(range(T)):
+            delta = rew[t] + self.gamma * next_v * nonterm[t] - val[t]
+            last_gae = delta + self.gamma * self.lam * nonterm[t] * last_gae
+            adv[t] = last_gae
+            next_v = val[t]
+        ret = (adv + val).reshape(-1)
+        adv = adv.reshape(-1)
         obs_t, act_t, _ = self.buffer.tensors()
         adv_t = torch.from_numpy(adv); ret_t = torch.from_numpy(ret)
         adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)

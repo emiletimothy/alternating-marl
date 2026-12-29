@@ -24,7 +24,7 @@ and identical evaluation protocol.
 | MLP width × depth | 128 × 2, tanh activation |
 | Optimizer | Adam |
 | Env-step budget | 500k (default; configurable via `TOTAL_STEPS`) |
-| Eval | 10 deterministic episodes every 20k env steps, horizon 50 |
+| Eval | 10 episodes (alternating-MARL samples its actions) every 20k env steps, horizon 50 |
 | Seeds | 5 independent (0..4) |
 | Discount γ | 0.99 |
 | **Per-agent observability** | **each agent sees at most k−1 other teammates per step** — enforced identically for alternating locals, IPPO agents, MAPPO actors, and QMIX per-agent Q-nets |
@@ -57,7 +57,7 @@ centralised component, plotted separately) is:
 
 | Algorithm | Actor updates | Critic / value | Extra |
 |---|---|---|---|
-| Alternating (this repo) | PPO for dispatcher; **TRPO** for shared local policy | Per-agent MLP value + centralised dispatcher value | k-subsample histogram; potential shaping annealed to 0 |
+| Alternating (this repo) | PPO for dispatcher; **TRPO** for shared local policy | Per-agent MLP value + centralised dispatcher value | k-subsample histogram; per-agent progress shaping annealed to 0 |
 | IPPO | PPO, shared params | Per-agent MLP | Fully decentralised |
 | MAPPO | PPO, shared params | **Centralised** MLP over concat(obs_i) | Standard CTDE |
 | QMIX | Off-policy DQN, shared params | Monotonic mixer over global state | Replay 200k, target sync every 2k, ε-greedy 1.0→0.05 |
@@ -139,7 +139,7 @@ python scripts/lbf_benchmark/baselines_qmix.py --seed 0
   actor (input dim `d_lbf + 3`) each have 2×128-hidden MLPs, matching each
   baseline actor/critic exactly.
 - **Reward for comparison**: `plot.py` uses raw team return (`env_reward`),
-  not the shaped local reward. Potential-based shaping in alternating-MARL
+  not the shaped local reward. Progress shaping in alternating-MARL
   is linearly annealed to zero over training so final policies are
   evaluated identically.
 - **Communication cost**: bits/step for baselines is implicitly
